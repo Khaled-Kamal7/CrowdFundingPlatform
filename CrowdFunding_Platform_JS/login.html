@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FundRaiser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">FundRaiser</a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="login.html" class="active">Login</a></li>
+                <li><a href="register.html" class="btn btn-primary">Register</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="auth-container">
+            <h2 style="text-align: center; margin-bottom: 25px;">Welcome Back</h2>
+            
+            <div id="error-message" class="error-msg"></div>
+            
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" class="form-control" required placeholder="name@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+            </form>
+            
+            <p style="text-align: center; margin-top: 25px; font-size: 0.95rem;">
+                Don't have an account? <a href="register.html" style="color: var(--primary-color); font-weight: 600;">Sign up</a>
+            </p>
+        </div>
+    </main>
+
+    <script type="module">
+        import { loginUser, getCurrentUser } from './js/auth.js';
+
+        const user = getCurrentUser();
+        if (user) {
+            window.location.href = user.role === 'admin' ? 'dashboard.html' : 'profile.html';
+        }
+
+        const loginForm = document.getElementById('login-form');
+        const errorDiv = document.getElementById('error-message');
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            errorDiv.style.display = 'none';
+            const submitBtn = loginForm.querySelector('button');
+            submitBtn.textContent = 'Signing in...';
+            submitBtn.disabled = true;
+
+            const result = await loginUser(email, password);
+            
+            if (result.success) {
+                window.location.href = result.user.role === 'admin' ? 'dashboard.html' : 'profile.html';
+            } else {
+                errorDiv.textContent = result.message;
+                errorDiv.style.display = 'block';
+                submitBtn.textContent = 'Sign In';
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

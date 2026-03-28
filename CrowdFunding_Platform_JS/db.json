@@ -1,0 +1,81 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Jane Doe",
+      "email": "admin@example.com",
+      "password": "hashed_password_1",
+      "role": "admin",
+      "isActive": true
+    },
+    {
+      "id": 2,
+      "name": "John Smith",
+      "email": "john@example.com",
+      "password": "hashed_password_2",
+      "role": "user",
+      "isActive": true
+    },
+    {
+      "id": 3,
+      "name": "Alex Banned",
+      "email": "alex@example.com",
+      "password": "hashed_password_3",
+      "role": "user",
+      "isActive": false
+    }
+  ],
+  "campaigns": [
+    {
+      "id": 1,
+      "title": "Smart Watch Y",
+      "description": "The next generation of smart watches with unmatched battery life and health tracking features.",
+      "goal": 50000,
+      "deadline": "2026-12-31",
+      "creatorId": 2,
+      "isApproved": true,
+      "image": "https://via.placeholder.com/400x250?text=Smart+Watch+Y",
+      "category": "Technology"
+    },
+    {
+      "id": 2,
+      "title": "Eco-Friendly Backpack",
+      "description": "A durable, waterproof backpack made entirely from recycled ocean plastics.",
+      "goal": 15000,
+      "deadline": "2026-08-15",
+      "creatorId": 2,
+      "isApproved": false,
+      "image": "https://via.placeholder.com/400x250?text=Eco+Backpack",
+      "category": "Fashion"
+    }
+  ],
+  "pledges": [
+    {
+      "id": 1,
+      "campaignId": 1,
+      "userId": 2,
+      "amount": 100
+    },
+    {
+      "id": 2,
+      "campaignId": 1,
+      "userId": 3,
+      "amount": 500
+    }
+  ]
+  {
+    "users": [],
+    "campaigns": [
+      {
+        "id": 1,
+        "title": "Smart Watch Innovation",
+        "description": "Next-gen smartwatch with AI health tracking.",
+        "goal": 5000,
+        "deadline": "2026-12-31",
+        "isApproved": true,
+        "image": "https://images.unsplash.com/photo-1516574187841-cb9cc2ca948b"
+      }
+    ],
+    "pledges": []
+  }
+}

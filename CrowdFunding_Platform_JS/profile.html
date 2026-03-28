@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - FundRaiser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">FundRaiser</a>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="profile.html" class="active">Profile</a></li>
+                <li><a href="#" id="logout-btn" class="btn btn-outline btn-sm">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 id="user-name" style="margin-bottom: 5px;">Welcome</h1>
+                <p id="user-email" style="color: var(--text-light); font-size: 1.1rem;"></p>
+            </div>
+            <a href="create-campaign.html" class="btn btn-primary">Start a Campaign</a>
+        </div>
+
+        <div class="section-box">
+            <h2 style="margin-bottom: 10px;">My Campaigns</h2>
+            <p style="color: var(--text-light); font-size: 0.95rem;">Campaigns you have created.</p>
+            <div class="table-responsive">
+                <table class="table" id="campaigns-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Goal</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="campaigns-body">
+                        <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <h2 style="margin-bottom: 10px;">My Pledges</h2>
+            <p style="color: var(--text-light); font-size: 0.95rem;">Campaigns you have supported.</p>
+            <div class="table-responsive">
+                <table class="table" id="pledges-table">
+                    <thead>
+                        <tr>
+                            <th>Campaign</th>
+                            <th>Amount</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pledges-body">
+                        <tr><td colspan="3" style="text-align:center;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { getCurrentUser, logoutUser } from './js/auth.js';
+        import { getUserCampaigns, getUserPledges } from './js/pledges.js';
+
+        const user = getCurrentUser();
+        if (!user) {
+            window.location.href = 'login.html';
+        }
+
+        document.getElementById('user-name').textContent = `Welcome, ${user.name}`;
+        document.getElementById('user-email').textContent = user.email;
+
+        document.getElementById('logout-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            logoutUser();
+        });
+
+        async function loadProfileData() {
+            try {
+                const campaigns = await getUserCampaigns(user.id);
+                const tbodyC = document.getElementById('campaigns-body');
+                if (campaigns && campaigns.length > 0) {
+                    tbodyC.innerHTML = campaigns.map(c => `
+                        <tr>
+                            <td>
+                                <a href="campaign-details.html?id=${c.id}" style="font-weight: 500; color: var(--primary-color);">
+                                    ${c.title}
+                                </a>
+                            </td>
+                            <td style="font-weight: 600;">$${c.goal.toLocaleString()}</td>
+                            <td>${new Date(c.deadline).toLocaleDateString()}</td>
+                            <td>
+                                <span class="status-badge ${c.isApproved ? 'status-active' : 'status-pending'}">
+                                    ${c.isApproved ? 'Approved' : 'Pending Review'}
+                                </span>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbodyC.innerHTML = '<tr><td colspan="4" style="text-align:center;">You have not created any campaigns yet.</td></tr>';
+                }
+            } catch (err) {
+                document.getElementById('campaigns-body').innerHTML = '<tr><td colspan="4" style="color:red; text-align:center;">Error loading campaigns</td></tr>';
+            }
+
+            try {
+                const pledges = await getUserPledges(user.id);
+                const tbodyP = document.getElementById('pledges-body');
+                if (pledges && pledges.length > 0) {
+                    tbodyP.innerHTML = pledges.map(p => `
+                        <tr>
+                            <td style="font-weight: 500;">
+                                <a href="campaign-details.html?id=${p.campaignId}" style="color: inherit;">
+                                    ${p.campaignTitle}
+                                </a>
+                            </td>
+                            <td style="color: var(--primary-color); font-weight: 600;">$${p.amount.toLocaleString()}</td>
+                            <td>${new Date(p.date || Date.now()).toLocaleDateString()}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbodyP.innerHTML = '<tr><td colspan="3" style="text-align:center;">You have not made any pledges yet.</td></tr>';
+                }
+            } catch (err) {
+                document.getElementById('pledges-body').innerHTML = '<tr><td colspan="3" style="color:red; text-align:center;">Error loading pledges</td></tr>';
+            }
+        }
+
+        loadProfileData();
+    </script>
+</body>
+</html>

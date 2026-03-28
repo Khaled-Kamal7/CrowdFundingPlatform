@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Details - FundRaiser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">FundRaiser</a>
+            <ul class="nav-links" id="nav-links">
+                <!-- Dynamically assigned -->
+                <li><a href="index.html">Home</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="container">
+        <div id="loading" style="text-align: center; margin-top: 80px; font-size: 1.2rem; color: var(--text-light);">Loading campaign details...</div>
+        
+        <div id="content" class="details-grid" style="display: none;">
+            <div class="main-info">
+                <img id="c-image" class="cover-img" src="" alt="Campaign Image" onerror="this.src='https://via.placeholder.com/800x450?text=No+Image'">
+                <h1 id="c-title" style="margin: 25px 0 15px; font-size: 2.2rem;"></h1>
+                <span id="c-category" style="background: var(--bg-color); padding: 5px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; text-transform: uppercase;"></span>
+                <p id="c-desc" style="margin-top: 25px; font-size: 1.1rem; line-height: 1.8; color: var(--text-color); white-space: pre-wrap;"></p>
+            </div>
+            
+            <div class="sidebar">
+                <div class="info-card">
+                    <div style="margin-bottom: 30px;">
+                        <div class="stat-val" id="c-raised" style="color: var(--primary-color); font-size: 2.2rem;">$0</div>
+                        <div class="stat-label">pledged of <span id="c-goal" style="font-weight:600; color: var(--secondary-color);">$0</span> goal</div>
+                        
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="c-progress" style="width: 0%"></div>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+                            <div>
+                                <div class="stat-val" id="c-backers">0</div>
+                                <div class="stat-label">backers</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="stat-val" id="c-days">0</div>
+                                <div class="stat-label" id="c-days-label">days to go</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="pledge-section" style="border-top: 1px solid var(--border-color); padding-top: 25px;">
+                        <h3 style="margin-bottom: 15px;">Support this campaign</h3>
+                        <form id="pledge-form">
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px;">
+                                <span style="font-size: 1.2rem; font-weight: 600; color: var(--text-light); border: 1px solid var(--border-color); border-right: none; padding: 11px 15px; border-radius: var(--radius) 0 0 var(--radius); background: var(--bg-color);">$</span>
+                                <input type="number" id="pledge-amount" min="1" required placeholder="Amount" class="form-control" style="border-radius: 0 var(--radius) var(--radius) 0;">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full" style="padding: 14px;">Back this project</button>
+                        </form>
+                        <div id="pledge-msg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { getCampaignDetails } from './js/campaign.js';
+        import { createPledge } from './js/pledges.js';
+        import { getCurrentUser, logoutUser } from './js/auth.js';
+        
+        const user = getCurrentUser();
+        const navLinks = document.getElementById('nav-links');
+        
+        if (user) {
+            const dashLink = user.role === 'admin' ? 'dashboard.html' : 'profile.html';
+            const dashText = user.role === 'admin' ? 'Dashboard' : 'Profile';
+            navLinks.innerHTML = `
+                <li><a href="index.html">Home</a></li>
+                <li><a href="${dashLink}">${dashText}</a></li>
+                <li><a href="#" id="logout-btn" class="btn btn-outline btn-sm">Logout</a></li>
+            `;
+            document.getElementById('logout-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                logoutUser();
+            });
+        } else {
+            navLinks.innerHTML = `
+                <li><a href="index.html">Home</a></li>
+                <li><a href="login.html">Login</a></li>
+                <li><a href="register.html" class="btn btn-primary">Register</a></li>
+            `;
+            const pledgeSection = document.getElementById('pledge-section');
+            pledgeSection.innerHTML = `
+                <div style="background: var(--bg-color); padding: 20px; border-radius: var(--radius); text-align: center;">
+                    <p style="margin-bottom: 15px; color: var(--text-color);">Want to support this campaign?</p>
+                    <a href="login.html" class="btn btn-primary btn-full" style="padding: 12px;">Log in to Pledge</a>
+                </div>`;
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const campaignId = urlParams.get('id');
+
+        if (!campaignId) {
+            document.getElementById('loading').textContent = 'Error: Campaign ID missing in URL.';
+        } else {
+            loadDetails();
+        }
+
+        async function loadDetails() {
+            try {
+                const { campaign, pledges } = await getCampaignDetails(campaignId);
+                if (!campaign || !campaign.id) throw new Error();
+                
+                document.title = `${campaign.title} - FundRaiser`;
+                document.getElementById('c-title').textContent = campaign.title;
+                document.getElementById('c-desc').textContent = campaign.description;
+                document.getElementById('c-category').textContent = campaign.category || 'General';
+                document.getElementById('c-goal').textContent = `$${campaign.goal.toLocaleString()}`;
+                if (campaign.image) document.getElementById('c-image').src = campaign.image;
+                
+                const totalRaised = pledges ? pledges.reduce((sum, p) => sum + p.amount, 0) : 0;
+                document.getElementById('c-raised').textContent = `$${totalRaised.toLocaleString()}`;
+                
+                const progressPct = Math.min((totalRaised / campaign.goal) * 100, 100);
+                setTimeout(() => { document.getElementById('c-progress').style.width = `${progressPct}%`; }, 50);
+                
+                document.getElementById('c-backers').textContent = pledges ? pledges.length : 0;
+                
+                const deadlineDate = new Date(campaign.deadline);
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                const diffDays = Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                
+                if (diffDays < 0 || !campaign.isApproved) {
+                    document.getElementById('c-days').textContent = '0';
+                    document.getElementById('c-days-label').textContent = 'Ended';
+                    
+                    if (user) {
+                        const pledgeForm = document.getElementById('pledge-form');
+                        if(pledgeForm) {
+                            pledgeForm.innerHTML = `<button type="button" class="btn btn-full" disabled style="background: #e5e7eb; cursor: not-allowed; color: #6b7280;">Not Accepting Pledges</button>`;
+                        }
+                    }
+                } else {
+                    document.getElementById('c-days').textContent = diffDays;
+                }
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'grid';
+                
+                if (user && diffDays >= 0 && campaign.isApproved) {
+                    const form = document.getElementById('pledge-form');
+                    const msg = document.getElementById('pledge-msg');
+                    
+                    form.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const amount = document.getElementById('pledge-amount').value;
+                        const btn = form.querySelector('button');
+                        btn.disabled = true;
+                        btn.textContent = 'Processing...';
+                        
+                        msg.className = '';
+                        msg.style.display = 'none';
+                        
+                        const result = await createPledge(campaignId, user.id, amount);
+                        if(result) {
+                            msg.textContent = 'Thank you for your pledge!';
+                            msg.className = 'success-msg';
+                            msg.style.display = 'block';
+                            form.reset();
+                            setTimeout(() => window.location.reload(), 1500);
+                        } else {
+                            msg.textContent = 'Pledge failed. Try again.';
+                            msg.className = 'error-msg';
+                            msg.style.display = 'block';
+                            btn.disabled = false;
+                            btn.textContent = 'Back this project';
+                        }
+                    });
+                }
+            } catch (err) {
+                document.getElementById('loading').innerHTML = `
+                    <p style="color:red; margin-bottom: 15px;">Error loading campaign or it does not exist.</p>
+                    <a href="index.html" class="btn btn-outline">Return to Homepage</a>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
